@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bank Loan Risk Segmentation Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="dashboard">
+
+    <header class="header">
+      <div class="header-icon">🏦</div>
+      <h1>Bank Loan Risk Segmentation Dashboard</h1>
+      <p class="tagline">PCA + KMeans borrower profiling for smarter loan review</p>
+    </header>
+
+    <div class="card scenario-card">
+      <h2 class="card-title">Business Scenario</h2>
+      <p>
+        This demo helps a bank segment loan applicants into borrower risk groups using a
+        <strong>PCA + KMeans</strong> pipeline. The model compresses engineered borrower features,
+        sends the reduced representation to a clustering endpoint, and returns the closest borrower segment.
+        Use this dashboard to demonstrate how applicant profiles with different credit amounts, durations,
+        savings buffers, and housing situations can land in different risk-oriented clusters.
+      </p>
+      <div class="scenario-note">
+        <strong>What the result means:</strong> this tool performs <em>unsupervised segmentation</em>.
+        It groups similar borrowers together; it does not directly predict default unless your downstream
+        interpretation maps a cluster to a risk tier.
+      </div>
+    </div>
+
+    <div class="card input-section">
+      <h2 class="card-title">Borrower Profile</h2>
+
+      <div class="section-subtitle">Core numeric features</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="age">Age</label>
+          <input type="number" id="age" min="18" max="80" step="1" placeholder="e.g. 35">
+          <span class="input-hint">Typical demo range: 18 to 80</span>
+        </div>
+
+        <div class="form-group">
+          <label for="job">Job Level</label>
+          <select id="job">
+            <option value="">Select job level</option>
+            <option value="0">0 — Unskilled / non-resident</option>
+            <option value="1">1 — Unskilled resident</option>
+            <option value="2">2 — Skilled</option>
+            <option value="3">3 — Highly skilled / management</option>
+          </select>
+          <span class="input-hint">Higher levels usually indicate stronger borrower profile</span>
+        </div>
+
+        <div class="form-group">
+          <label for="creditAmount">Credit Amount</label>
+          <input type="number" id="creditAmount" min="250" max="20000" step="1" placeholder="e.g. 3500">
+          <span class="input-hint">Loan amount requested</span>
+        </div>
+
+        <div class="form-group">
+          <label for="duration">Loan Duration (months)</label>
+          <input type="number" id="duration" min="4" max="72" step="1" placeholder="e.g. 24">
+          <span class="input-hint">Longer terms can indicate higher exposure</span>
+        </div>
+      </div>
+
+      <div class="section-subtitle">Categorical borrower context</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="sex">Sex</label>
+          <select id="sex">
+            <option value="">Select sex</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="housing">Housing</label>
+          <select id="housing">
+            <option value="">Select housing</option>
+            <option value="free">Free</option>
+            <option value="own">Own</option>
+            <option value="rent">Rent</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="savingAccounts">Saving Accounts</label>
+          <select id="savingAccounts">
+            <option value="">Select savings level</option>
+            <option value="unknown">Unknown / not reported</option>
+            <option value="little">Little</option>
+            <option value="moderate">Moderate</option>
+            <option value="rich">Rich</option>
+            <option value="quite rich">Quite rich</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="checkingAccount">Checking Account</label>
+          <select id="checkingAccount">
+            <option value="">Select checking level</option>
+            <option value="unknown">Unknown / not reported</option>
+            <option value="little">Little</option>
+            <option value="moderate">Moderate</option>
+            <option value="rich">Rich</option>
+          </select>
+        </div>
+
+        <div class="form-group form-group-full">
+          <label for="purpose">Loan Purpose</label>
+          <select id="purpose">
+            <option value="">Select purpose</option>
+            <option value="business">Business</option>
+            <option value="car">Car</option>
+            <option value="domestic appliances">Domestic appliances</option>
+            <option value="education">Education</option>
+            <option value="furniture/equipment">Furniture / equipment</option>
+            <option value="radio/TV">Radio / TV</option>
+            <option value="repairs">Repairs</option>
+            <option value="vacation/others">Vacation / others</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="example-row">
+        <span class="example-label">Load Example:</span>
+        <button class="btn btn-example" data-example="conservative">Conservative Borrower</button>
+        <button class="btn btn-example" data-example="midtier">Mid-Tier Borrower</button>
+        <button class="btn btn-example" data-example="stretched">Stretched Borrower</button>
+      </div>
+
+      <div class="button-row">
+        <button id="classifyBtn" class="btn btn-primary">Classify Borrower</button>
+        <button id="clearBtn" class="btn btn-secondary">Clear</button>
+      </div>
+    </div>
+
+    <div id="progressIndicator" class="progress-indicator">
+      <div class="progress-step" id="progressStep1">
+        <div class="step-icon">1</div>
+        <div class="step-text">Sending Borrower Profile</div>
+      </div>
+      <div class="progress-connector"></div>
+      <div class="progress-step" id="progressStep2">
+        <div class="step-icon">2</div>
+        <div class="step-text">Assigning Cluster</div>
+      </div>
+    </div>
+
+    <div id="resultsArea">
+      <div id="resultPanel" class="card result-card">
+        <h2 class="panel-title">Segmentation Result</h2>
+        <div id="classificationResult"></div>
+      </div>
+    </div>
+
+    <div class="card settings-card">
+      <h2 class="card-title">API Settings</h2>
+
+      <div class="setting-group">
+        <label for="classifyUrl">Classification API URL</label>
+        <input type="text" id="classifyUrl"
+               placeholder="https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com/prod/classify">
+      </div>
+
+      <div class="settings-button-row">
+        <button id="saveSettingsBtn" class="btn btn-save">Save Settings</button>
+      </div>
+      <p class="settings-hint">
+        Paste your full API Gateway invoke URL including the <code>/classify</code> path.
+        Settings are saved in your browser.
+      </p>
+    </div>
+
+    <footer class="footer">
+      <p>COMM 493 — Machine Learning for Business — Queen’s University Smith School of Business</p>
+    </footer>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
